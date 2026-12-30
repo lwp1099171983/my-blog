@@ -64,7 +64,7 @@ EOF
 else
   # 排除项与 scripts/sync-kb.mjs 的 EXCLUDE 保持一致：这几个是个人跟踪文件，不入库
   STALE="$(find "$KB_SRC" -type f -name '*.md' -newer "$SYNC_META" \
-    ! -name '错题本.md' ! -name '学习进度.md' ! -name '每日作息与状态管理.md' \
+    ! -name '每日作息与状态管理.md' \
     -print -quit 2>/dev/null || true)"
   if [ -n "$STALE" ]; then
     cat >&2 <<EOF

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  */
 const KB_DIR = join(process.cwd(), 'src/content/kb');
 const META = join(KB_DIR, '.sync-meta.json');
-const EXCLUDED = ['00-索引/错题本.md', '00-索引/学习进度.md', '00-索引/每日作息与状态管理.md'];
+const EXCLUDED = ['00-索引/每日作息与状态管理.md'];
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -116,5 +116,10 @@ describe.skipIf(!hasKb)('同步产物契约', () => {
     for (const rel of EXCLUDED) {
       expect(ids.has(rel.replace(/\.md$/, ''))).toBe(false);
     }
+  });
+
+  it('错题本与学习进度同步进入网站学习库', () => {
+    expect(ids.has('00-索引/错题本')).toBe(true);
+    expect(ids.has('00-索引/学习进度')).toBe(true);
   });
 });

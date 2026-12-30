@@ -7,7 +7,7 @@
 // 设计：
 // - 源：考公仓库的 知识库/ 目录（源目录名就叫「考公」，Markdown 笔记，已分模块）
 // - 目标：本仓库 src/content/kb/，保留相对目录结构
-// - 默认排除纯个人跟踪文件（错题本 / 学习进度 / 每日作息），只发布知识内容
+// - 同步知识内容、错题本和学习进度；每日作息为个人安排，不公开
 // - 文件名与正文中的内部链接在【同步阶段】直接解析为绝对 /kb/<id> 路由：
 //     · 相对 .md 链接（如 ../02-公基/.../第01章-x.md）按当前文件位置解析为目标 id
 //     · [[名称]] / [[名称|别名]] 按 名称→id 表解析（支持文件名 / 去章节前缀 / 标题）
@@ -26,18 +26,16 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { join, dirname, relative, extname, posix } from 'node:path';
+import { join, dirname, relative, extname, posix, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
-const SRC = '/Users/nstarlin/Documents/Codex/考公/知识库';
+const SRC = process.env.KB_SOURCE_DIR || '/Users/nstarlin/Documents/Codex/考公/知识库';
 const DEST = join(ROOT, 'src', 'content', 'kb');
 
 const EXCLUDE = new Set([
-  '00-索引/错题本.md',
-  '00-索引/学习进度.md',
   '00-索引/每日作息与状态管理.md',
 ]);
 
@@ -131,6 +129,9 @@ function squeezeSpaced(s) {
 function inferType(rel, stem) {
   const hay = `${rel} ${stem}`;
   if (/答案库/.test(hay)) return '答案库';
+  if (/^00-索引\/[^/]+\.md$/i.test(rel) || /^(index|README|错题本|学习进度|资料清单|目标考试档案)$/i.test(stem)) {
+    return '索引';
+  }
   // 目录级的 index / README 属于导航页
   if (/(^|\/)(index|README)(\.md)?$/i.test(rel)) return '索引';
   if (/索引|知识图谱|考点速览|资料清单|目标考试档案|总览|梳理/i.test(stem)) {
@@ -269,8 +270,8 @@ async function main() {
   }
 
   const files = await walk(SRC);
-  let rels = files.map((f) => relative(SRC, f));
-  rels = rels.filter((r) => !EXCLUDE.has(r.replace(/\\/g, '/')));
+  let rels = files.map((f) => relative(SRC, f).split(sep).join('/'));
+  rels = rels.filter((r) => !EXCLUDE.has(r));
 
   // 1) 建立 id 集合 与 名称→id 表
   const idSet = new Set(rels.map(idOf));
@@ -318,7 +319,7 @@ async function main() {
   for (const rel of rels) {
     const from = join(SRC, rel);
     const to = join(DEST, idOf(rel) + (rel.endsWith('.md') ? '.md' : ''));
-    const original = bodies.get(rel) ?? (await readFile(from, 'utf8'));
+    const original = (bodies.get(rel) ?? (await readFile(from, 'utf8'))).replace(/\r\n?/g, '\n');
     let body = original;
 
     // 2a) 相对 .md 链接（含裸相对，如 知识图谱.md）→ /kb/<id>
